@@ -81,9 +81,9 @@ class _HomePageState extends State<HomePage> {
   Future<void> restore() async {
     try {
       final pick=await FilePicker.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);
-      if(pick==null)return;
-      final bytes=pick.files.single.bytes ?? (pick.files.single.path!=null?await File(pick.files.single.path!).readAsBytes():null);
-      if(bytes==null) throw Exception('Could not read selected file');
+      if(pick.isEmpty)return;
+      final bytes=await pick.first.readAsBytes();
+      
       final decoded=jsonDecode(utf8.decode(bytes));
       if(decoded is! Map || decoded['app']!='My Expense Tracker' || decoded['transactions'] is! List) throw Exception('This is not a valid Expense Tracker backup');
       final count=await ExpenseStore.instance.merge(decoded['transactions'] as List);
