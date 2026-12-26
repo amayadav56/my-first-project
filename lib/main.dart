@@ -74,13 +74,13 @@ class _HomePageState extends State<HomePage> {
     try {
       final data={'app':'My Expense Tracker','version':1,'exportedAt':DateTime.now().toIso8601String(),'transactions':await ExpenseStore.instance.all()};
       final bytes=Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(data)));
-      final path=await FilePicker.platform.saveFile(dialogTitle:'Save expense backup to Google Drive',fileName:'my_expense_backup_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}.json',type:FileType.custom,allowedExtensions:['json'],bytes:bytes);
+      final path=await FilePicker().saveFile(dialogTitle:'Save expense backup to Google Drive',fileName:'my_expense_backup_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}.json',type:FileType.custom,allowedExtensions:['json'],bytes:bytes);
       if(path!=null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Backup file saved. Choose Google Drive in the Android save dialog if available.')));
     } catch(e){ if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Backup failed: $e'))); }
   }
   Future<void> restore() async {
     try {
-      final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);
+      final pick=await FilePicker().pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);
       if(pick==null)return;
       final bytes=pick.files.single.bytes ?? (pick.files.single.path!=null?await File(pick.files.single.path!).readAsBytes():null);
       if(bytes==null) throw Exception('Could not read selected file');
@@ -132,7 +132,7 @@ class _HomePageState extends State<HomePage> {
 class EntryDialog extends StatefulWidget { const EntryDialog({super.key}); @override State<EntryDialog> createState()=>_EntryDialogState(); }
 class _EntryDialogState extends State<EntryDialog>{
   final form=GlobalKey<FormState>(); final amount=TextEditingController(); final category=TextEditingController(); final note=TextEditingController();
-  String type='expense',scope='Personal',account='UPI'; DateTime date=DateTime.now(); bool saving=false;
+  String type='expense',scope='Personal',account='UPI'; String? selectedCategory; DateTime date=DateTime.now(); bool saving=false;
   final expenseCats=['Food','Travel','Rent','Salary','Packaging','Courier','Marketing','Electricity','Shopping','Medical','Other'];
   final incomeCats=['Salary received','Sales','Business income','Refund','Other'];
   @override void dispose(){amount.dispose();category.dispose();note.dispose();super.dispose();}
@@ -146,7 +146,7 @@ class _EntryDialogState extends State<EntryDialog>{
     SegmentedButton<String>(segments:const[ButtonSegment(value:'expense',label:Text('Expense'),icon:Icon(Icons.north_east)),ButtonSegment(value:'income',label:Text('Income'),icon:Icon(Icons.south_west))],selected:{type},onSelectionChanged:(s)=>setState(()=>{type=s.first,category.clear()})),
     const SizedBox(height:14),DropdownButtonFormField<String>(value:scope,decoration:const InputDecoration(labelText:'Type',border:OutlineInputBorder()),items:['Personal','Business'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState(()=>scope=v!)),
     const SizedBox(height:12),TextFormField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],decoration:const InputDecoration(labelText:'Amount (₹)',prefixText:'₹ ',border:OutlineInputBorder()),validator:(v){ final n=double.tryParse(v??''); return n==null||n<=0?'Enter a valid amount':null; }),
-    const SizedBox(height:12),DropdownButtonFormField<String>(value:null,decoration:const InputDecoration(labelText:'Category',border:OutlineInputBorder()),items:(type=='expense'?expenseCats:incomeCats).map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>category.text=v??''),
+    const SizedBox(height:12),DropdownButtonFormField<String>(value:selectedCategory,decoration:const InputDecoration(labelText:'Category',border:OutlineInputBorder()),items:(type=='expense'?expenseCats:incomeCats).map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState(() { selectedCategory=v; category.text=v??''; })),
     const SizedBox(height:12),DropdownButtonFormField<String>(value:account,decoration:const InputDecoration(labelText:'Payment account',border:OutlineInputBorder()),items:['Cash','Bank','UPI','Credit Card','Other'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>account=v!),
     const SizedBox(height:12),TextFormField(controller:note,decoration:const InputDecoration(labelText:'Note (optional)',border:OutlineInputBorder())),
     const SizedBox(height:8),TextButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null)setState(()=>date=d);},icon:const Icon(Icons.calendar_today),label:Text(DateFormat('dd MMM yyyy').format(date)))
