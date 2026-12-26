@@ -63,7 +63,7 @@ class _HomePageState extends State<HomePage> {
   bool loading=true;
   final money=NumberFormat.currency(locale:'en_IN',symbol:'₹',decimalDigits:2);
   @override void initState(){super.initState(); refresh();}
-  Future<void> refresh() async { final r=await ExpenseStore.instance.all(); if(!mounted)return; setState(()=>{rows=r,loading=false}); }
+  Future<void> refresh() async { final r=await ExpenseStore.instance.all(); if(!mounted)return; setState(() { rows=r; loading=false; }); }
   List<Map<String,dynamic>> get visible => scope=='All'?rows:rows.where((e)=>e['scope']==scope).toList();
   double sum(String type)=>visible.where((e)=>e['type']==type).fold(0.0,(a,e)=>a+(e['amount'] as num).toDouble());
   Future<void> addEntry() async {
@@ -145,7 +145,7 @@ class _EntryDialogState extends State<EntryDialog>{
   @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Add transaction'),content:SingleChildScrollView(child:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
     SegmentedButton<String>(segments:const[ButtonSegment(value:'expense',label:Text('Expense'),icon:Icon(Icons.north_east)),ButtonSegment(value:'income',label:Text('Income'),icon:Icon(Icons.south_west))],selected:{type},onSelectionChanged:(s)=>setState(()=>{type=s.first,category.clear()})),
     const SizedBox(height:14),DropdownButtonFormField<String>(value:scope,decoration:const InputDecoration(labelText:'Type',border:OutlineInputBorder()),items:['Personal','Business'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState(()=>scope=v!)),
-    const SizedBox(height:12),TextFormField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],decoration:const InputDecoration(labelText:'Amount (₹)',prefixText:'₹ ',border:OutlineInputBorder()),validator:(v)=>v==null||double.tryParse(v)<=0?'Enter a valid amount':null),
+    const SizedBox(height:12),TextFormField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],decoration:const InputDecoration(labelText:'Amount (₹)',prefixText:'₹ ',border:OutlineInputBorder()),validator:(v){ final n=double.tryParse(v??''); return n==null||n<=0?'Enter a valid amount':null; }),
     const SizedBox(height:12),DropdownButtonFormField<String>(value:null,decoration:const InputDecoration(labelText:'Category',border:OutlineInputBorder()),items:(type=='expense'?expenseCats:incomeCats).map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>category.text=v??''),
     const SizedBox(height:12),DropdownButtonFormField<String>(value:account,decoration:const InputDecoration(labelText:'Payment account',border:OutlineInputBorder()),items:['Cash','Bank','UPI','Credit Card','Other'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>account=v!),
     const SizedBox(height:12),TextFormField(controller:note,decoration:const InputDecoration(labelText:'Note (optional)',border:OutlineInputBorder())),
