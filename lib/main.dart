@@ -80,7 +80,7 @@ class _HomePageState extends State<HomePage> {
   }
   Future<void> restore() async {
     try {
-      final pick=await FilePicker.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);
+      final pick=await FilePicker.pickFiles(type:FileType.custom,allowedExtensions:['json']);
       if(pick.isEmpty)return;
       final bytes=await pick.first.readAsBytes();
       
