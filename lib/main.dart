@@ -108,6 +108,7 @@ class _HomePageState extends State<HomePage> {
   DateTime? fromDate;
   DateTime? toDate;
   bool loading=true;
+  bool reportsExpanded=false;
   final money=NumberFormat.currency(locale:'en_IN',symbol:'₹',decimalDigits:2);
   @override void initState(){super.initState(); refresh();}
   Future<void> refresh() async { final r=await ExpenseStore.instance.all(); final p=await ExpenseStore.instance.allProjects(); if(!mounted)return; setState(() { rows=r; projects=p; loading=false; }); }
@@ -188,7 +189,10 @@ class _HomePageState extends State<HomePage> {
         Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>chooseDate(true),icon:const Icon(Icons.calendar_today,size:16),label:Text(fromDate==null?'From date':DateFormat('dd MMM yy').format(fromDate!))),OutlinedButton.icon(onPressed:()=>chooseDate(false),icon:const Icon(Icons.event,size:16),label:Text(toDate==null?'To date':DateFormat('dd MMM yy').format(toDate!))),if(fromDate!=null||toDate!=null)TextButton(onPressed:()=>setState((){fromDate=null;toDate=null;}),child:const Text('Clear dates'))]),
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:categoryFilter,decoration:const InputDecoration(labelText:'Filter by category',border:OutlineInputBorder(),isDense:true),items:['All Categories',...categories].map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>categoryFilter=v??'All Categories')),
-        const SizedBox(height:18),_reports(),const SizedBox(height:20),
+        const SizedBox(height:12),
+        Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(onPressed:()=>setState(()=>reportsExpanded=!reportsExpanded),icon:Icon(reportsExpanded?Icons.expand_less:Icons.bar_chart),label:Text(reportsExpanded?'Hide reports':'View reports'))),
+        if(reportsExpanded)...[const SizedBox(height:10),_reports()],
+        const SizedBox(height:20),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Recent transactions',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text('${list.length} records',style:TextStyle(color:Colors.grey.shade600))]),
         const SizedBox(height:10),
         if(list.isEmpty) Container(padding:const EdgeInsets.all(28),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:const Column(children:[Icon(Icons.receipt_long_outlined,size:42,color:Colors.grey),SizedBox(height:8),Text('No transactions yet'),Text('Tap + to add your first income or expense.',style:TextStyle(color:Colors.grey))]))
@@ -225,6 +229,8 @@ class EntryDialog extends StatefulWidget { final List<Map<String,dynamic>> proje
 class _EntryDialogState extends State<EntryDialog>{
   final form=GlobalKey<FormState>(); final amount=TextEditingController(); final category=TextEditingController(); final note=TextEditingController();
   String type='expense',scope='Personal',account='UPI'; String? selectedCategory; String? selectedProjectId; DateTime date=DateTime.now(); bool saving=false;
+  @override void initState(){super.initState();category.addListener(_categoryChanged);}
+  void _categoryChanged(){if(mounted)setState((){});}
   final expenseCats=['Food','Travel','Rent','Salary','Packaging','Courier','Marketing','Electricity','Shopping','Medical','Other'];
   final incomeCats=['Salary received','Sales','Business income','Refund','Other'];
   @override void dispose(){amount.dispose();category.dispose();note.dispose();super.dispose();}
